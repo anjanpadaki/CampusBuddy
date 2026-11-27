@@ -23,6 +23,28 @@ CampusBuddy is designed to simplify campus collaboration by:
 * Mark interest in events
 * Find teammates for specific events
 * Update team status (Has team / Looking for team)
+* **Profile**: skills with proficiency levels, skills wanted in teammates, bio, department, year, GitHub/LinkedIn
+* **Explore**: upcoming events ranked by fit with your skills, plus AI-matched students with *similar* or *complementary* skills (optionally only those interested in a given event)
+* **CampusBuddy Assistant**: a help chatbot (Claude) that knows your profile and the upcoming events
+
+### 🤖 AI / ML Skill Matching (`ml-service/`)
+
+A Python (FastAPI + scikit-learn) microservice that the backend calls internally:
+
+1. Skills are normalised (`ReactJS` → `react`) and mapped to categories (Frontend, AI/ML, Security, …).
+2. Each student becomes a bag of skill and category tokens weighted by proficiency, vectorised with **TF-IDF**.
+3. **Truncated SVD (LSA)** learns latent skill themes from co-occurrence across students.
+4. **Similar** = blended cosine similarity (TF-IDF + LSA). **Complementary** = the candidate's strength in categories where you're weak, how well they cover the skills you're looking for, and a little shared ground.
+5. Events are ranked by content-based cosine similarity between your skills and the skills/categories in the event title and type.
+
+If the ML service is unreachable, the backend falls back to simple skill-overlap matching, so Explore keeps working.
+
+### ⚙️ Running the new features
+
+* `docker compose up --build` starts the `ml-service` container automatically (internal only, no host port).
+* The chatbot needs an Anthropic API key: copy `.env.example` to `.env` and set `ANTHROPIC_API_KEY`. Without it, the chat replies "not configured" and everything else works.
+* `node backend/seedProfiles.js` seeds demo students with skill profiles (password `student123`).
+* For local dev without Docker: `cd ml-service && pip install -r requirements.txt && uvicorn app.main:app --port 8000`.
 
 ### 👨‍🏫 Admin
 

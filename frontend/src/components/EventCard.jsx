@@ -75,21 +75,46 @@ const EventCard = ({
         )}
 
         {isInterested && onTeamStatusChange && (
-          <div className="team-toggle">
-            <button
-              id={`team-has-${event._id}`}
-              className={`btn btn-sm ${myInterest?.hasTeam ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => onTeamStatusChange(event._id, true)}
-            >
-              🤝 Has Team
-            </button>
-            <button
-              id={`team-looking-${event._id}`}
-              className={`btn btn-sm ${!myInterest?.hasTeam ? 'btn-primary' : 'btn-secondary'}`}
-              onClick={() => onTeamStatusChange(event._id, false)}
-            >
-              🔍 Looking
-            </button>
+          <div className="team-status-section">
+            <div className="team-toggle">
+              <button
+                id={`team-has-${event._id}`}
+                className={`btn btn-sm ${myInterest?.hasTeam ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => onTeamStatusChange(event._id, true)}
+              >
+                🤝 Has Team
+              </button>
+              <button
+                id={`team-looking-${event._id}`}
+                className={`btn btn-sm ${!myInterest?.hasTeam ? 'btn-primary' : 'btn-secondary'}`}
+                onClick={() => onTeamStatusChange(event._id, false)}
+              >
+                🔍 Looking
+              </button>
+            </div>
+            {myInterest?.hasTeam && (
+              <div className="team-name-input-group">
+                <input
+                  id={`team-name-input-${event._id}`}
+                  type="text"
+                  placeholder="Enter Team Name"
+                  defaultValue={myInterest?.teamName || ''}
+                  onBlur={(e) => {
+                    // Single save path: Enter just blurs. Skip if nothing changed.
+                    const value = e.target.value.trim();
+                    if (value !== (myInterest?.teamName || '')) {
+                      onTeamStatusChange(event._id, true, value);
+                    }
+                  }}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.target.blur();
+                  }}
+                  maxLength={60}
+                  className="team-name-input"
+                />
+                <span className="team-name-hint">Press Enter or click outside to save team name</span>
+              </div>
+            )}
           </div>
         )}
 

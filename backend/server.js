@@ -9,7 +9,12 @@ dotenv.config();
 const app = express();
 
 // Prometheus monitoring
-client.collectDefaultMetrics({ register: client.register });
+try {
+  client.collectDefaultMetrics({ register: client.register });
+  console.log('📊 Prometheus metrics collection started');
+} catch (err) {
+  console.error('❌ Failed to start metrics collection:', err);
+}
 
 // Middleware
 app.use(cors());
@@ -24,6 +29,9 @@ app.get('/metrics', async (req, res) => {
 app.get('/api/health', (req, res) => res.status(200).json({ status: 'ok' }));
 app.use('/api/auth', require('./routes/auth'));
 app.use('/api/events', require('./routes/events'));
+app.use('/api/profile', require('./routes/profile'));
+app.use('/api/explore', require('./routes/explore'));
+app.use('/api/chat', require('./routes/chat'));
 
 // Connect to MongoDB
 if (process.env.NODE_ENV !== 'test') {

@@ -21,6 +21,12 @@ const AdminDashboard = () => {
   const [teammates, setTeammates] = useState([]);
   const [loadingTeammates, setLoadingTeammates] = useState(false);
 
+  const [selectedEventForWinners, setSelectedEventForWinners] = useState(null);
+  const [winnersTeammates, setWinnersTeammates] = useState([]);
+  const [loadingWinnersTeammates, setLoadingWinnersTeammates] = useState(false);
+  const [winnersForm, setWinnersForm] = useState({ firstPlace: '', secondPlace: '', thirdPlace: '' });
+  const [savingWinners, setSavingWinners] = useState(false);
+
   const fetchEvents = useCallback(async () => {
     setLoading(true);
     try {
@@ -86,6 +92,68 @@ const AdminDashboard = () => {
       setLoadingTeammates(false);
     }
   };
+
+  const handleOpenWinnersModal = async (event) => {
+    setSelectedEventForWinners(event);
+    setLoadingWinnersTeammates(true);
+    setWinnersForm({
+      firstPlace: event.winners?.firstPlace?._id || event.winners?.firstPlace || '',
+      secondPlace: event.winners?.secondPlace?._id || event.winners?.secondPlace || '',
+      thirdPlace: event.winners?.thirdPlace?._id || event.winners?.thirdPlace || ''
+    });
+    try {
+      const { data } = await api.get(`/events/teammates/${event._id}`);
+      setWinnersTeammates(data);
+    } catch (err) {
+      alert('Failed to load students');
+    } finally {
+      setLoadingWinnersTeammates(false);
+    }
+  };
+
+  const handleSaveWinners = async (e) => {
+    e.preventDefault();
+    setSavingWinners(true);
+    try {
+      const { data } = await api.put(`/events/${selectedEventForWinners._id}/winners`, winnersForm);
+      setEvents((prev) => prev.map((e) => e._id === data._id ? data : e));
+      setSelectedEventForWinners(null);
+      setFormSuccess('✅ Winners saved successfully!');
+      setTimeout(() => setFormSuccess(''), 3000);
+    } catch (err) {
+      alert(err.response?.data?.message || 'Failed to save winners');
+    } finally {
+      setSavingWinners(false);
+    }
+  };
+
+  // Options for a winner dropdown. A saved winner who has since removed their
+  // interest isn't in winnersTeammates, so add them so the select doesn't show "None".
+  const winnerOptions = (place) => {
+    const saved = selectedEventForWinners?.winners?.[place];
+    const savedId = saved?._id || saved;
+    if (!savedId || winnersTeammates.some((tm) => tm.id === savedId)) {
+      return winnersTeammates;
+    }
+    return [
+      ...winnersTeammates,
+      {
+        id: savedId,
+        name: saved?.name || 'Previously selected student',
+        hasTeam: !!saved?.teamName,
+        teamName: saved?.teamName || '',
+        noLongerRegistered: true
+      }
+    ];
+  };
+
+  const renderWinnerOptions = (place) =>
+    winnerOptions(place).map((tm) => (
+      <option key={tm.id} value={tm.id}>
+        {tm.name} {tm.hasTeam ? `(Team: ${tm.teamName || 'Unnamed'})` : '(Individual)'}
+        {tm.noLongerRegistered ? ' – no longer registered' : ''}
+      </option>
+    ));
 
   const upcoming = events.filter((e) => new Date(e.date) >= new Date());
   const past = events.filter((e) => new Date(e.date) < new Date());
@@ -195,6 +263,15 @@ const AdminDashboard = () => {
                         </td>
                         <td>
                           <div style={{ display: 'flex', gap: '8px' }}>
+                            {isPast && (
+                              <button
+                                id={`choose-winners-${event._id}`}
+                                className="btn btn-primary btn-sm"
+                                onClick={() => handleOpenWinnersModal(event)}
+                              >
+                                🏆 Winners
+                              </button>
+                            )}
                             <button
                               id={`view-students-${event._id}`}
                               className="btn btn-secondary btn-sm"
@@ -351,6 +428,91 @@ const AdminDashboard = () => {
                   </tbody>
                 </table>
               </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {/* Choose Winners Modal */}
+      {selectedEventForWinners && (
+        <div className="modal-overlay" onClick={(e) => { if (e.target === e.currentTarget) setSelectedEventForWinners(null); }}>
+          <div className="modal" style={{ maxWidth: '550px' }}>
+            <div className="modal-header">
+              <h2>🏆 Choose Event Winners</h2>
+              <button className="modal-close" onClick={() => setSelectedEventForWinners(null)}>✕</button>
+            </div>
+            <p style={{ color: 'var(--text-secondary)', marginBottom: '16px', marginTop: '-12px' }}>
+              Select winners for: <strong>{selectedEventForWinners.eventName}</strong>
+            </p>
+
+            {loadingWinnersTeammates ? (
+              <div className="loading-wrap"><div className="spinner" /></div>
+            ) : winnersTeammates.length === 0 ? (
+              <div className="empty-state" style={{ padding: '24px' }}>
+                <div className="icon">🫣</div>
+                <h3>No registrants</h3>
+                <p>No students have registered interest for this event yet, so no winners can be selected.</p>
+                <button type="button" className="btn btn-secondary btn-sm" style={{ marginTop: '12px' }} onClick={() => setSelectedEventForWinners(null)}>Close</button>
+              </div>
+            ) : (
+              <form onSubmit={handleSaveWinners}>
+                <div className="form-group">
+                  <label htmlFor="firstPlace">🥇 1st Place (Winner)</label>
+                  <select
+                    id="firstPlace"
+                    name="firstPlace"
+                    value={winnersForm.firstPlace}
+                    onChange={(e) => setWinnersForm({ ...winnersForm, firstPlace: e.target.value })}
+                  >
+                    <option value="">-- None --</option>
+                    {renderWinnerOptions('firstPlace')}
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="secondPlace">🥈 2nd Place</label>
+                  <select
+                    id="secondPlace"
+                    name="secondPlace"
+                    value={winnersForm.secondPlace}
+                    onChange={(e) => setWinnersForm({ ...winnersForm, secondPlace: e.target.value })}
+                  >
+                    <option value="">-- None --</option>
+                    {renderWinnerOptions('secondPlace')}
+                  </select>
+                </div>
+
+                <div className="form-group">
+                  <label htmlFor="thirdPlace">🥉 3rd Place</label>
+                  <select
+                    id="thirdPlace"
+                    name="thirdPlace"
+                    value={winnersForm.thirdPlace}
+                    onChange={(e) => setWinnersForm({ ...winnersForm, thirdPlace: e.target.value })}
+                  >
+                    <option value="">-- None --</option>
+                    {renderWinnerOptions('thirdPlace')}
+                  </select>
+                </div>
+
+                <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end', marginTop: '24px' }}>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setSelectedEventForWinners(null)}
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    id="save-winners-btn"
+                    type="submit"
+                    className="btn btn-primary"
+                    disabled={savingWinners}
+                  >
+                    {savingWinners ? 'Saving...' : '💾 Save Winners'}
+                  </button>
+                </div>
+              </form>
             )}
           </div>
         </div>

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { useLocation } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import api from '../api/axios';
 import Navbar from '../components/Navbar';
 import './FindTeammates.css';
@@ -136,7 +136,12 @@ const FindTeammates = () => {
                 ) : (
                   <div className="teammates-list">
                     {teammates.map((tm) => (
-                      <div key={tm.id} className={`teammate-card ${!tm.hasTeam ? 'looking' : ''}`}>
+                      <Link
+                        key={tm.id}
+                        to={`/students/${tm.id}`}
+                        className={`teammate-card ${!tm.hasTeam ? 'looking' : ''}`}
+                        title={`View ${tm.name}'s profile`}
+                      >
                         <div className="tm-avatar">
                           {tm.name.charAt(0).toUpperCase()}
                         </div>
@@ -153,7 +158,8 @@ const FindTeammates = () => {
                             <span className="status-badge looking">🔍 Looking</span>
                           )}
                         </div>
-                      </div>
+                        <span className="tm-chevron" aria-hidden="true">›</span>
+                      </Link>
                     ))}
                   </div>
                 )}

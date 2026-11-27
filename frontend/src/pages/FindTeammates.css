@@ -118,6 +118,15 @@
 .teammate-card.looking {
   border-left: 3px solid var(--primary);
 }
+a.teammate-card { text-decoration: none; color: inherit; cursor: pointer; }
+.tm-chevron {
+  color: var(--text-muted);
+  font-size: 1.6rem;
+  line-height: 1;
+  transition: var(--transition);
+}
+a.teammate-card:hover .tm-chevron { color: var(--primary-light); transform: translateX(3px); }
+a.teammate-card:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 .tm-avatar {
   width: 44px;

@@ -38,6 +38,18 @@ const Navbar = () => {
                 >
                   👥 Find Teammates
                 </Link>
+                <Link
+                  to="/explore"
+                  className={`nav-link ${isActive('/explore') ? 'active' : ''}`}
+                >
+                  🧭 Explore
+                </Link>
+                <Link
+                  to="/profile"
+                  className={`nav-link ${isActive('/profile') ? 'active' : ''}`}
+                >
+                  🧑‍💻 Profile
+                </Link>
               </>
             )}
             {user.role === 'admin' && (

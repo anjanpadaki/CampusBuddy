@@ -22,11 +22,26 @@ services:
       - MONGO_URI=mongodb://mongodb:27017/campusbuddy
       - JWT_SECRET=campusbuddy_super_secret_jwt_key_2024
       - PORT=5000
+      - ML_SERVICE_URL=http://ml-service:8000
+      # Set ANTHROPIC_API_KEY in your shell or in a git-ignored .env file next to this compose file
+      - ANTHROPIC_API_KEY=${ANTHROPIC_API_KEY:-}
     volumes:
       - ./backend:/app
       - /app/node_modules
     depends_on:
       - mongodb
+      - ml-service
+    restart: unless-stopped
+
+  ml-service:
+    image: campusbuddy-ml:latest
+    build:
+      context: ./ml-service
+      dockerfile: Dockerfile
+    container_name: campusbuddy_ml
+    # Internal only: reachable by the backend on the compose network, no host port published
+    expose:
+      - "8000"
     restart: unless-stopped
 
   frontend:

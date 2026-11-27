@@ -1,4 +1,5 @@
 const express = require('express');
+const mongoose = require('mongoose');
 const router = express.Router();
 const { body, validationResult } = require('express-validator');
 const { auth, adminOnly } = require('../middleware/auth');
@@ -146,9 +147,26 @@ router.post('/interest/:eventId', auth, async (req, res) => {
 // @route   POST /api/events/team-status/:eventId
 // @desc    Update team status for an event
 // @access  Private - Student
-router.post('/team-status/:eventId', auth, async (req, res) => {
+router.post(
+  '/team-status/:eventId',
+  auth,
+  [
+    body('teamName')
+      .optional()
+      .isString()
+      .withMessage('teamName must be a string')
+      .bail()
+      .trim()
+      .isLength({ max: 60 })
+      .withMessage('teamName must be at most 60 characters')
+  ],
+  async (req, res) => {
+  const errors = validationResult(req);
+  if (!errors.isEmpty()) {
+    return res.status(400).json({ errors: errors.array() });
+  }
   try {
-    const { hasTeam } = req.body;
+    const { hasTeam, teamName } = req.body;
     if (typeof hasTeam !== 'boolean') {
       return res.status(400).json({ message: 'hasTeam must be a boolean' });
     }
@@ -164,9 +182,14 @@ router.post('/team-status/:eventId', auth, async (req, res) => {
     }
 
     interest.hasTeam = hasTeam;
+    if (!hasTeam) {
+      interest.teamName = '';
+    } else if (teamName !== undefined) {
+      interest.teamName = teamName;
+    } // hasTeam with no teamName sent: keep the existing name
     await user.save();
 
-    res.json({ message: 'Team status updated', hasTeam });
+    res.json({ message: 'Team status updated', hasTeam, teamName: interest.teamName });
   } catch (err) {
     console.error(err.message);
     res.status(500).json({ message: 'Server error' });
@@ -196,7 +219,8 @@ router.get('/teammates/:eventId', auth, async (req, res) => {
         id: u._id,
         name: u.name,
         email: u.email,
-        hasTeam: interest ? interest.hasTeam : false
+        hasTeam: interest ? interest.hasTeam : false,
+        teamName: interest ? interest.teamName : ''
       };
     });
 
@@ -214,6 +238,122 @@ router.get('/my-interests', auth, async (req, res) => {
   try {
     const user = await User.findById(req.user.id).select('interests');
     res.json(user.interests);
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// @route   GET /api/events/past
+// @desc    Get all completed events
+// @access  Private
+const WINNER_PLACES = ['firstPlace', 'secondPlace', 'thirdPlace'];
+
+const populateWinners = (query) =>
+  WINNER_PLACES.reduce(
+    (q, place) => q.populate(`winners.${place}`, 'name interests'),
+    query
+  );
+
+// Reduce each populated winner to { _id, name, teamName } for this event only,
+// so other users' emails and interest histories are never exposed.
+const toPublicEvent = (event) => {
+  const obj = event.toObject();
+  const winners = {};
+  for (const place of WINNER_PLACES) {
+    const w = obj.winners?.[place];
+    if (!w) {
+      winners[place] = null;
+      continue;
+    }
+    const interest = (w.interests || []).find(
+      (i) => i.eventId.toString() === obj._id.toString()
+    );
+    winners[place] = {
+      _id: w._id,
+      name: w.name,
+      teamName: interest && interest.hasTeam ? interest.teamName : ''
+    };
+  }
+  obj.winners = winners;
+  return obj;
+};
+
+router.get('/past', auth, async (req, res) => {
+  try {
+    const events = await populateWinners(
+      Event.find({ date: { $lt: new Date() } })
+        .sort({ date: -1 })
+        .populate('createdBy', 'name email')
+    );
+    res.json(events.map(toPublicEvent));
+  } catch (err) {
+    console.error(err.message);
+    res.status(500).json({ message: 'Server error' });
+  }
+});
+
+// @route   PUT /api/events/:eventId/winners
+// @desc    Select winners for a past event
+// @access  Private - Admin only
+router.put('/:eventId/winners', auth, adminOnly, async (req, res) => {
+  try {
+    const { firstPlace, secondPlace, thirdPlace } = req.body;
+
+    const event = await Event.findById(req.params.eventId);
+    if (!event) {
+      return res.status(404).json({ message: 'Event not found' });
+    }
+
+    if (new Date(event.date) >= new Date()) {
+      return res.status(400).json({ message: 'Cannot set winners for an upcoming event' });
+    }
+
+    const requested = { firstPlace, secondPlace, thirdPlace };
+    const chosen = {};
+    for (const place of WINNER_PLACES) {
+      const value = requested[place];
+      if (value === undefined || value === null || value === '') {
+        chosen[place] = null;
+      } else if (typeof value !== 'string' || !mongoose.isValidObjectId(value)) {
+        return res.status(400).json({ message: `Invalid user ID for ${place}` });
+      } else {
+        chosen[place] = value;
+      }
+    }
+
+    const ids = Object.values(chosen).filter(Boolean);
+    if (new Set(ids).size !== ids.length) {
+      return res.status(400).json({ message: 'Each place must be a different student' });
+    }
+
+    // A winner must be a student interested in this event. A winner that is
+    // already saved for the same place is kept even if they later removed interest.
+    const newIds = WINNER_PLACES
+      .filter((p) => chosen[p] && chosen[p] !== event.winners?.[p]?.toString())
+      .map((p) => chosen[p]);
+    if (newIds.length > 0) {
+      const eligible = await User.countDocuments({
+        _id: { $in: newIds },
+        role: 'student',
+        'interests.eventId': event._id
+      });
+      if (eligible !== newIds.length) {
+        return res.status(400).json({
+          message: 'Winners must be students who registered interest in this event'
+        });
+      }
+    }
+
+    event.winners = chosen;
+    await event.save();
+
+    await event.populate([
+      { path: 'createdBy', select: 'name email' },
+      ...WINNER_PLACES.map((p) => ({ path: `winners.${p}`, select: 'name interests' }))
+    ]);
+
+    res.json(toPublicEvent(event));
   } catch (err) {
     console.error(err.message);
     res.status(500).json({ message: 'Server error' });
