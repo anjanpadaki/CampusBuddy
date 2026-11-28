@@ -237,16 +237,6 @@ const StudentDashboard = () => {
               {type}
             </button>
           ))}
-          {activeTab === 'upcoming' && (
-            <button
-              id="find-teammates-shortcut"
-              className="btn btn-outline btn-sm"
-              onClick={() => navigate('/teammates')}
-              style={{ marginLeft: 'auto' }}
-            >
-              👥 Find Teammates
-            </button>
-          )}
         </div>
 
         {/* Events Grid */}
@@ -270,7 +260,7 @@ const StudentDashboard = () => {
                   event={event}
                   isInterested={isInterested(event._id)}
                   onInterestToggle={handleInterestToggle}
-                  onViewTeammates={() => navigate('/teammates', { state: { selectedEvent: event } })}
+                  onViewTeammates={() => navigate('/explore', { state: { eventId: event._id } })}
                   myInterest={getMyInterest(event._id)}
                   onTeamStatusChange={isInterested(event._id) ? handleTeamStatusChange : null}
                   loadingId={loadingId}

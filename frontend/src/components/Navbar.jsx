@@ -33,12 +33,6 @@ const Navbar = () => {
                   🏠 Dashboard
                 </Link>
                 <Link
-                  to="/teammates"
-                  className={`nav-link ${isActive('/teammates') ? 'active' : ''}`}
-                >
-                  👥 Find Teammates
-                </Link>
-                <Link
                   to="/explore"
                   className={`nav-link ${isActive('/explore') ? 'active' : ''}`}
                 >

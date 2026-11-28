@@ -1,4 +1,5 @@
 import './EventCard.css';
+import RegisterLink from './RegisterLink';
 
 const TYPE_ICONS = {
   Technical: '💻',
@@ -117,6 +118,8 @@ const EventCard = ({
             )}
           </div>
         )}
+
+        <RegisterLink event={event} />
 
         {onViewTeammates && (
           <button

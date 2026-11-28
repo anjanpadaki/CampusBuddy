@@ -1,9 +1,9 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import api from '../api/axios';
 import Navbar from '../components/Navbar';
+import RegisterLink from '../components/RegisterLink';
 import './Profile.css';
-import './FindTeammates.css';
 import './Explore.css';
 
 const RECOMMENDED_THRESHOLD = 0.2;
@@ -13,12 +13,12 @@ const safeUrl = (url) => (/^https?:\/\//i.test(url || '') ? url : null);
 const formatDate = (d) =>
   new Date(d).toLocaleDateString('en-IN', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
 
-const EventsTab = ({ events, sort, setSort, onToggleInterest, onFindTeam }) => {
-  const sorted = useMemo(() => {
-    const list = [...events];
-    if (sort === 'match') list.sort((a, b) => b.relevance - a.relevance || new Date(a.date) - new Date(b.date));
-    return list;
-  }, [events, sort]);
+const EventsTab = ({ events, onToggleInterest, onFindTeam }) => {
+  // Best match first; ties go to the soonest event.
+  const sorted = useMemo(
+    () => [...events].sort((a, b) => b.relevance - a.relevance || new Date(a.date) - new Date(b.date)),
+    [events]
+  );
 
   if (events.length === 0) {
     return (
@@ -32,13 +32,6 @@ const EventsTab = ({ events, sort, setSort, onToggleInterest, onFindTeam }) => {
 
   return (
     <>
-      <div className="explore-toolbar">
-        <span className="toolbar-label">Sort by</span>
-        <div className="segmented">
-          <button className={sort === 'match' ? 'active' : ''} onClick={() => setSort('match')}>✨ Best match</button>
-          <button className={sort === 'date' ? 'active' : ''} onClick={() => setSort('date')}>📅 Soonest</button>
-        </div>
-      </div>
       <div className="events-grid">
         {sorted.map((e) => (
           <div key={e._id} className={`card explore-event ${e.relevance >= RECOMMENDED_THRESHOLD ? 'recommended' : ''}`}>
@@ -64,6 +57,7 @@ const EventsTab = ({ events, sort, setSort, onToggleInterest, onFindTeam }) => {
               >
                 {e.isInterested ? '✓ Interested' : '☆ Interested'}
               </button>
+              <RegisterLink event={e} />
               <button className="btn btn-sm btn-secondary" onClick={() => onFindTeam(e._id)}>
                 🤝 Find teammates
               </button>
@@ -187,12 +181,14 @@ const PeopleTab = ({ events, mode, setMode, eventId, setEventId }) => {
 };
 
 const Explore = () => {
-  const [tab, setTab] = useState('events');
+  // Other pages can open Explore on the People tab filtered to one event:
+  // navigate('/explore', { state: { eventId } })
+  const initialEventId = useLocation().state?.eventId || '';
+  const [tab, setTab] = useState(initialEventId ? 'people' : 'events');
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [sort, setSort] = useState('match');
   const [mode, setMode] = useState('complementary');
-  const [eventId, setEventId] = useState('');
+  const [eventId, setEventId] = useState(initialEventId);
 
   const fetchEvents = useCallback(async () => {
     try {
@@ -245,7 +241,7 @@ const Explore = () => {
         {loading ? (
           <div className="loading-wrap"><div className="spinner" /></div>
         ) : tab === 'events' ? (
-          <EventsTab events={events} sort={sort} setSort={setSort} onToggleInterest={toggleInterest} onFindTeam={findTeam} />
+          <EventsTab events={events} onToggleInterest={toggleInterest} onFindTeam={findTeam} />
         ) : (
           <PeopleTab events={events} mode={mode} setMode={setMode} eventId={eventId} setEventId={setEventId} />
         )}

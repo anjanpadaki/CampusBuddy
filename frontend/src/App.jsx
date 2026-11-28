@@ -4,7 +4,6 @@ import ProtectedRoute from './components/ProtectedRoute';
 import LoginRegister from './pages/LoginRegister';
 import StudentDashboard from './pages/StudentDashboard';
 import AdminDashboard from './pages/AdminDashboard';
-import FindTeammates from './pages/FindTeammates';
 import Explore from './pages/Explore';
 import Profile from './pages/Profile';
 import StudentProfile from './pages/StudentProfile';
@@ -27,14 +26,8 @@ const App = () => {
               </ProtectedRoute>
             }
           />
-          <Route
-            path="/teammates"
-            element={
-              <ProtectedRoute requiredRole="student">
-                <FindTeammates />
-              </ProtectedRoute>
-            }
-          />
+          {/* Find Teammates was merged into Explore; keep old links working */}
+          <Route path="/teammates" element={<Navigate to="/explore" replace />} />
 
           <Route
             path="/explore"

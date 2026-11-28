@@ -11,7 +11,7 @@ const AdminDashboard = () => {
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [showModal, setShowModal] = useState(false);
-  const [form, setForm] = useState({ eventName: '', type: 'Technical', date: '', location: '' });
+  const [form, setForm] = useState({ eventName: '', type: 'Technical', date: '', location: '', registrationLink: '' });
   const [formError, setFormError] = useState('');
   const [formSuccess, setFormSuccess] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -53,7 +53,7 @@ const AdminDashboard = () => {
     try {
       const { data } = await api.post('/events/create', form);
       setEvents((prev) => [...prev, data]);
-      setForm({ eventName: '', type: 'Technical', date: '', location: '' });
+      setForm({ eventName: '', type: 'Technical', date: '', location: '', registrationLink: '' });
       setShowModal(false);
       setFormSuccess('✅ Event created successfully!');
       setTimeout(() => setFormSuccess(''), 3000);
@@ -356,6 +356,20 @@ const AdminDashboard = () => {
                   value={form.location}
                   onChange={handleChange}
                   required
+                />
+              </div>
+
+              <div className="form-group">
+                <label htmlFor="registrationLink">Registration Link (Google Form)</label>
+                <input
+                  id="registrationLink"
+                  type="url"
+                  name="registrationLink"
+                  placeholder="e.g. https://forms.gle/abc123"
+                  value={form.registrationLink}
+                  onChange={handleChange}
+                  pattern="https://.*"
+                  title="Must start with https://"
                 />
               </div>
 
