@@ -142,11 +142,7 @@ const LoginRegister = () => {
               </button>
             </form>
 
-            {mode === 'login' && (
-              <div className="admin-hint">
-                <span>🔒</span> Admin? Use your admin credentials to login.
-              </div>
-            )}
+            
           </div>
         </div>
       </div>
