@@ -89,6 +89,11 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Build Docker images
+        # Compose checks every ${VAR:?} in the file even for a build. These are
+        # runtime-only settings that never end up in the images, so placeholders are enough here.
+        env:
+          JWT_SECRET: ci-build-placeholder
+          GRAFANA_ADMIN_PASSWORD: ci-build-placeholder
         run: docker compose build
 
       - name: Run Trivy vulnerability scanner on Frontend image
