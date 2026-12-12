@@ -6,3 +6,15 @@ __pycache__/
 .pytest_cache/
 *.pyc
 .venv/
+
+# Secrets: any .env variant except the example
+.env.*
+!.env.example
+
+# Seed / data scripts: run locally only
+backend/seedAdmin.js
+backend/seedData.js
+backend/seedEvents.js
+backend/seedProfiles.js
+backend/updateStudents.js
+backend/runCloudSeed.js

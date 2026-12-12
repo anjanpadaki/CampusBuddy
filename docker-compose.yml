@@ -20,7 +20,7 @@ services:
       - "5000:5000"
     environment:
       - MONGO_URI=mongodb://mongodb:27017/campusbuddy
-      - JWT_SECRET=campusbuddy_super_secret_jwt_key_2024
+      - JWT_SECRET=${JWT_SECRET:?Set JWT_SECRET in .env}
       - PORT=5000
       - ML_SERVICE_URL=http://ml-service:8000
       # Set ANTHROPIC_API_KEY in your shell or in a git-ignored .env file next to this compose file
@@ -76,7 +76,7 @@ services:
     volumes:
       - ./monitoring/grafana/provisioning:/etc/grafana/provisioning
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD:?Set GRAFANA_ADMIN_PASSWORD in .env}
     depends_on:
       - prometheus
     restart: unless-stopped
